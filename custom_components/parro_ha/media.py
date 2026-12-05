@@ -20,6 +20,7 @@ import aiohttp
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.singleton import singleton
 from homeassistant.helpers.storage import Store
@@ -30,7 +31,7 @@ from PIL import Image
 from PIL.Image import DecompressionBombError
 
 from .api import REQUEST_ERRORS, ParroError, read_body
-from .const import DOMAIN, LOGGER, MAX_PARALLEL_REQUESTS
+from .const import DOCUMENTATION, DOMAIN, LOGGER, MAX_PARALLEL_REQUESTS
 from .models import ParroAnnouncement, is_media_url
 
 IMAGE_TIMEOUT = aiohttp.ClientTimeout(total=9)
@@ -70,6 +71,14 @@ TURNS = {
     6: Image.Transpose.ROTATE_270,
     7: Image.Transpose.TRANSVERSE,
     8: Image.Transpose.ROTATE_90,
+}
+PROBLEMS = {
+    "no_local": "Could not save Parro photos, because Home Assistant has no media folder named local",
+    "in_www": "Could not save Parro photos, because the media folder or its folder Parro is inside the www folder",
+    "not_mounted": "Could not save Parro photos, because the media folder is not a mounted folder that survives"
+    " an update of Home Assistant",
+    "low_space": "Stopped saving Parro photos, because the media folder has less than 3 GB free",
+    "failed": "Could not save Parro photos (%s)",
 }
 PHOTOS: HassKey[PhotoCache] = HassKey(f"{DOMAIN}_photos")
 
@@ -261,9 +270,9 @@ def _mounted(folder: Path) -> bool:
 def _parro_folder(local: str, www: str) -> Path | str:
     public, folder, root = Path(www).resolve(), Path(local).resolve(), Path(local, "Parro").resolve()
     if folder.is_relative_to(public) or root.is_relative_to(public):
-        return "the local media folder is inside the public www folder"
+        return "in_www"
     if is_docker_env() and os.stat(local).st_dev == os.stat("/").st_dev and not _mounted(folder):
-        return "the media folder is not a mounted folder that survives an update of Home Assistant"
+        return "not_mounted"
     return root
 
 
@@ -310,6 +319,7 @@ def _write(root: Path, path: Path, content: bytes) -> None:
 class PhotoArchive:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self._hass, self._entry = hass, entry
+        self._issue = f"photos_unsaved_{entry.entry_id}"
         self._store: Store[list[str]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.saved", private=True)
         self._saved: set[str] | None = None
         self._failed: dict[str, float] = {}
@@ -340,6 +350,19 @@ class PhotoArchive:
         LOGGER.log(logging.DEBUG if text in self._warned | self._seen else logging.WARNING, message, *args)
         self._seen.add(text)
 
+    def _stop(self, problem: str, *args: str) -> None:
+        self._warn(PROBLEMS[problem], *args)
+        ir.async_create_issue(
+            self._hass,
+            DOMAIN,
+            self._issue,
+            is_fixable=False,
+            learn_more_url=f"{DOCUMENTATION}#troubleshooting",
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=f"photos_{problem}",
+            translation_placeholders={"title": self._entry.title, "error": "".join(args)},
+        )
+
     async def _async_run(self, announcements: Iterable[ParroAnnouncement]) -> None:
         self._seen = set()
         await self._async_save(announcements)
@@ -365,25 +388,27 @@ class PhotoArchive:
             self._seen = self._warned
             return
         if not (local := hass.config.media_dirs.get("local")):
-            self._warn("Could not save Parro photos, because Home Assistant has no media folder named local")
+            self._stop("no_local")
             return
         try:
             root = await hass.async_add_executor_job(_parro_folder, local, hass.config.path("www"))
             if isinstance(root, str):
-                self._warn("Could not save Parro photos, because %s", root)
+                self._stop(root)
                 return
             found = await hass.async_add_executor_job(_saved_keys, root)
             for key, (path, url) in photos.items():
                 if await hass.async_add_executor_job(_free, root) < MIN_FREE_BYTES:
-                    self._warn("Stopped saving Parro photos, because the media folder has less than 3 GB free")
+                    self._stop("low_space")
                     return
+                self._failed[key] = time.monotonic()
                 if key in found or await self._async_write(root, root / path, url):
+                    del self._failed[key]
                     saved.add(key)
                     self._store.async_delay_save(lambda: sorted(saved), SAVE_DELAY)
-                else:
-                    self._failed[key] = time.monotonic()
         except OSError as err:
-            self._warn("Could not save Parro photos (%s)", type(err).__name__)
+            self._stop("failed", type(err).__name__)
+        else:
+            ir.async_delete_issue(hass, DOMAIN, self._issue)
 
     async def _async_write(self, root: Path, path: Path, url: str) -> bool:
         if (image := await photo_cache(self._hass).async_load(url)) is None:
@@ -391,7 +416,7 @@ class PhotoArchive:
             return False
         try:
             await self._hass.async_add_executor_job(_write, root, path, image)
-        except (OSError, ValueError) as err:
+        except ValueError as err:
             self._warn("Could not save a Parro photo (%s)", type(err).__name__)
             return False
         return True

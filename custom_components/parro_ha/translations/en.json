@@ -199,6 +199,26 @@
       "description": "Show announcement details or Show conversation details is on for {title}, so announcement texts or conversation details are in entity attributes that every Home Assistant user can read. Accounts added before version 0.4.0 keep announcement details on, so that their cards and automations keep working. Once those use the Parro card and the Get announcements and Get conversations actions, turn both options off in the Parro options.",
       "title": "Parro texts are readable by every user"
     },
+    "photos_failed": {
+      "description": "Save photos in Media is on for {title}, but Parro-HA could not write in the local media folder of Home Assistant ({error}), so saving has stopped. If that folder does not exist, create it (for example a folder media in your configuration folder); otherwise check that Home Assistant may write in it. Saving goes on by itself when that works.",
+      "title": "Parro photos are not being saved"
+    },
+    "photos_in_www": {
+      "description": "Save photos in Media is on for {title}, but the local media folder of Home Assistant or its folder Parro is inside the www folder, which Home Assistant shows without signing in, so no photos are saved. Set a media folder outside www in configuration.yaml and restart Home Assistant; if Parro is a link into www, remove that link.",
+      "title": "Parro photos are not being saved"
+    },
+    "photos_low_space": {
+      "description": "Save photos in Media is on for {title}, but the media folder has less than 3 GB free, so saving has stopped to leave room for Home Assistant. It goes on by itself when there is more room.",
+      "title": "Parro photos are not being saved"
+    },
+    "photos_no_local": {
+      "description": "Save photos in Media is on for {title}, but Home Assistant has no media folder named local, so no photos are saved. If your configuration.yaml sets media_dirs, name one of the folders local and restart Home Assistant.",
+      "title": "Parro photos are not being saved"
+    },
+    "photos_not_mounted": {
+      "description": "Save photos in Media is on for {title}, but the media folder is inside the Home Assistant container, where photos would be lost at the next update of Home Assistant, so no photos are saved. Map a folder of your computer to that media folder (/media by default) and start the container again.",
+      "title": "Parro photos are not being saved"
+    },
     "photos_public": {
       "description": "Save photos in Media is on for {title}, so the photos of its announcements are saved in the local media folder of Home Assistant, by date and named after the Parro number of the announcement, at most 1600 pixels on the longest side and without metadata. Every Home Assistant user can browse them in Media and open them through Media links that work for a while without signing in. Apps and add-ons that can read the media folder, such as a Samba share, a media server or a NAS that shares the folder, can see them too. Backups that include the media folder contain them. Class photos usually show other people's children too. On Home Assistant Container, a folder must be mapped to /media first. To stop saving, turn Save photos in Media off in the Parro options. That keeps the saved photos, and a photo you delete is not saved again.",
       "title": "Saved Parro photos are visible to every user"

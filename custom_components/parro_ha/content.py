@@ -74,6 +74,8 @@ def async_issues(hass: HomeAssistant, entry: ParroConfigEntry, *, removed: bool 
             )
         else:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
+    if removed or not options.save_photos:
+        ir.async_delete_issue(hass, DOMAIN, f"photos_unsaved_{entry.entry_id}")
 
 
 def _entry(hass: HomeAssistant, entry_id: str) -> ParroConfigEntry | None:

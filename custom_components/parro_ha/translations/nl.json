@@ -199,6 +199,26 @@
       "description": "Berichtdetails tonen of Gespreksdetails tonen staat aan voor {title}, dus berichtteksten of gespreksdetails staan in entiteitsattributen die elke Home Assistant-gebruiker kan lezen. Accounts die voor versie 0.4.0 zijn toegevoegd houden berichtdetails aan, zodat hun kaarten en automatiseringen blijven werken. Zet beide opties uit in de Parro-opties zodra die de Parro-kaart en de acties Berichten ophalen en Gesprekken ophalen gebruiken.",
       "title": "Parro-teksten zijn voor elke gebruiker leesbaar"
     },
+    "photos_failed": {
+      "description": "Foto's opslaan in Media staat aan voor {title}, maar Parro-HA kon niet schrijven in de lokale mediamap van Home Assistant ({error}), dus het opslaan is gestopt. Bestaat die map niet, maak hem dan aan (bijvoorbeeld een map media in je configuratiemap); controleer anders of Home Assistant erin mag schrijven. Het opslaan gaat vanzelf verder zodra dat werkt.",
+      "title": "Parro-foto's worden niet opgeslagen"
+    },
+    "photos_in_www": {
+      "description": "Foto's opslaan in Media staat aan voor {title}, maar de lokale mediamap van Home Assistant of de map Parro daarin staat in de map www, die Home Assistant toont zonder dat je je hoeft aan te melden, dus er worden geen foto's opgeslagen. Stel in configuration.yaml een mediamap buiten www in en start Home Assistant opnieuw; is Parro een link naar www, verwijder die link dan.",
+      "title": "Parro-foto's worden niet opgeslagen"
+    },
+    "photos_low_space": {
+      "description": "Foto's opslaan in Media staat aan voor {title}, maar de mediamap heeft minder dan 3 GB vrij, dus het opslaan is gestopt om ruimte over te laten voor Home Assistant. Het gaat vanzelf verder zodra er meer ruimte is.",
+      "title": "Parro-foto's worden niet opgeslagen"
+    },
+    "photos_no_local": {
+      "description": "Foto's opslaan in Media staat aan voor {title}, maar Home Assistant heeft geen mediamap met de naam local, dus er worden geen foto's opgeslagen. Stelt je configuration.yaml media_dirs in, geef dan een van de mappen de naam local en start Home Assistant opnieuw.",
+      "title": "Parro-foto's worden niet opgeslagen"
+    },
+    "photos_not_mounted": {
+      "description": "Foto's opslaan in Media staat aan voor {title}, maar de mediamap staat in de Home Assistant-container zelf, waar foto's bij de volgende update van Home Assistant verloren zouden gaan, dus er worden geen foto's opgeslagen. Koppel een map van je computer aan die mediamap (standaard /media) en start de container opnieuw.",
+      "title": "Parro-foto's worden niet opgeslagen"
+    },
     "photos_public": {
       "description": "Foto's opslaan in Media staat aan voor {title}, dus de foto's van de berichten worden opgeslagen in de lokale mediamap van Home Assistant, per datum en met het Parro-nummer van het bericht in de naam, met een langste zijde van maximaal 1600 pixels en zonder metadata. Elke Home Assistant-gebruiker kan ze in Media bekijken en openen via Media-links die een tijdje werken zonder dat je je hoeft aan te melden. Ook apps en add-ons die de mediamap kunnen lezen, zoals een Samba-share, een mediaserver of een NAS die de map deelt, kunnen ze zien. Back-ups waarin de mediamap zit, bevatten ze ook. Klassenfoto's laten meestal ook andermans kinderen zien. Bij Home Assistant Container moet je eerst een map aan /media koppelen. Zet Foto's opslaan in Media uit in de Parro-opties om te stoppen met opslaan. De opgeslagen foto's blijven dan bewaard, en een foto die je verwijdert, wordt niet opnieuw opgeslagen.",
       "title": "Opgeslagen Parro-foto's zijn voor elke gebruiker zichtbaar"
